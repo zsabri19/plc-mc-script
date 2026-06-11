@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PLC Bahrain MC Script - Fazila</title>
+  <!-- Google Fonts for premium typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600;1,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Colors */
+      --navy-dark: #040d21;
+      --navy: #071a3d;
+      --blue: #123c7c;
+      --blue-light: #edf2fc;
+      --blue-border: #d2e1f9;
+      --gold: #c59210;
+      --gold-dark: #a27505;
+      --gold-light: #fffcf0;
+      --gold-border: #f1e2b8;
+      --red: #b31318;
+      --red-light: #fff5f5;
+      --red-border: #ffd5d5;
+      --soft: #f5f7fa;
+      --text: #1c1c1e;
+      --text-muted: #6e6e73;
+      --white: #ffffff;
+      
+      /* Layout & Shadows */
+      --card-bg: #ffffff;
+      --sidebar-bg: #ffffff;
+      --header-bg: rgba(7, 26, 61, 0.9);
+      --border-color: #e5e5ea;
+      --active-shadow: 0 12px 30px rgba(7, 26, 61, 0.12);
+      --glow: 0 0 0 4px rgba(197, 146, 16, 0.25);
+      --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      
+      /* Fonts */
+      --font-ui: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-heading: 'Playfair Display', Georgia, serif;
+    }
+    body.stage-mode {
+      /* Deep OLED stage-optimized dark mode */
+      --navy-dark: #000000;
+      --navy: #0a0f1d;
+      --blue: #3282f6;
+      --blue-light: #0d192d;
+      --blue-border: #1a3254;
+      --gold: #ffb703;
+      --gold-dark: #e59f00;
+      --gold-light: #1e1605;
+      --gold-border: #4d3a04;
+      --red: #ff5252;
+      --red-light: #2a0c0c;
+      --red-border: #561414;
+      --soft: #050811;
+      --text: #e1e7f0;
+      --text-muted: #8a96a8;
+      --white: #000000;
+      
+      --card-bg: #0b1120;
+      --sidebar-bg: #090e1a;
+      --header-bg: rgba(5, 8, 17, 0.95);
+      --border-color: #1b263b;
+      --active-shadow: 0 0 20px rgba(255, 183, 3, 0.25);
+      --glow: 0 0 0 4px rgba(255, 183, 3, 0.35);
+    }
+    * {
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-ui);
+      background-color: var(--soft);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.4s ease, color 0.4s ease;
+      overflow-x: hidden;
+    }
+    /* Scroll progress bar */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--gold), var(--red));
+      width: 0%;
+      z-index: 1000;
+      transition: width 0.1s ease;
+    }
+    /* Layout structure */
+    .app-container {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+      position: relative;
+    }
+    @media (max-width: 1024px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none !important; /* Collapsed by default on mobile/tablet */
+      }
+      .sidebar.open {
+        display: flex !important;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 300px;
+        height: 100vh;
+        z-index: 500;
+        box-shadow: 5px 0 25px rgba(0,0,0,0.3);
+      }
+    }
+    /* Sidebar Navigation styling */
+    .sidebar {
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border-color);
+      background: linear-gradient(135deg, var(--navy), var(--navy-dark));
+      color: #fff;
+    }
+    .sidebar-header h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .sidebar-header p {
+      margin: 5px 0 0;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: var(--transition);
+      border: 1px solid transparent;
+      user-select: none;
+    }
+    .sidebar-item:hover {
+      background-color: var(--blue-light);
+      color: var(--blue);
+    }
+    body.stage-mode .sidebar-item:hover {
+      background-color: #101c32;
+      color: #ffd700;
+    }
+    .sidebar-item.active {
+      background-color: var(--gold-light);
+      border-color: var(--gold-border);
+      color: var(--gold-dark);
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(197, 146, 16, 0.08);
+    }
+    body.stage-mode .sidebar-item.active {
+      background-color: var(--gold-light);
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+    .sidebar-item.checked {
+      opacity: 0.65;
+    }
+    .sidebar-item-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .sidebar-item.active .sidebar-item-check {
+      border-color: var(--gold);
+    }
+    .sidebar-item.checked .sidebar-item-check {
+      background-color: #28a745;
+      border-color: #28a745;
+    }
+    .sidebar-item.checked .sidebar-item-check::after {
+      content: '✓';
+      color: white;
+      font-size: 11px;
+      font-weight: 900;
+    }
+    .sidebar-item-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .sidebar-item-info > div:first-child {
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .sidebar-item-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .sidebar-footer {
+      padding: 15px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-color: var(--sidebar-bg);
+    }
+    /* Main Area styling */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
+    }
+    /* Premium Sticky Header */
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--navy-dark));
+      color: white;
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    header .event-meta {
+      max-width: 450px;
+    }
+    header h1 {
+      margin: 0;
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.85;
+      font-weight: 400;
+    }
+    .dashboard-timers {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .timer-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 6px 12px;
+      text-align: center;
+      min-width: 95px;
+      backdrop-filter: blur(5px);
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .timer-card:active {
+      transform: scale(0.95);
+    }
+    .timer-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.7;
+      margin-bottom: 2px;
+    }
+    .timer-value {
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .timer-value.warning {
+      color: #ffd166;
+    }
+    .timer-value.danger {
+      color: #ef476f;
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse {
+      from { opacity: 0.8; }
+      to { opacity: 1; transform: scale(1.03); }
+    }
+    /* Control Panel just below Header */
+    .control-bar {
+      background-color: var(--card-bg);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      position: sticky;
+      top: 76px;
+      z-index: 90;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+    .control-bar-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    /* Buttons */
+    button {
+      border: 1px solid var(--border-color);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--card-bg);
+      color: var(--text);
+      touch-action: manipulation;
+    }
+    button:hover {
+      background-color: var(--soft);
+      border-color: var(--text-muted);
+      transform: translateY(-1px);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button.primary {
+      background-color: var(--gold);
+      border-color: var(--gold);
+      color: #111;
+    }
+    button.primary:hover {
+      background-color: var(--gold-dark);
+      border-color: var(--gold-dark);
+    }
+    button.danger {
+      background-color: var(--red-light);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+    button.danger:hover {
+      background-color: var(--red);
+      color: white;
+    }
+    .btn-stage-toggle {
+      border: 2px solid var(--red);
+      background: var(--red-light);
+      color: var(--red);
+    }
+    body.stage-mode .btn-stage-toggle {
+      background: var(--red);
+      color: white;
+      box-shadow: 0 0 10px rgba(255, 82, 82, 0.4);
+    }
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .slider-container input[type="range"] {
+      width: 90px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+    /* Content Area styling */
+    main {
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 24px 150px;
+    }
+    .event-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+      border-left: 6px solid var(--gold);
+      transition: var(--transition);
+      border-top: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .event-card h2 {
+      margin-top: 0;
+      font-family: var(--font-heading);
+      color: var(--navy);
+      font-size: 26px;
+    }
+    body.stage-mode .event-card h2 {
+      color: var(--gold);
+    }
+    .tagline {
+      font-size: 16px;
+      color: var(--red);
+      font-weight: 700;
+      margin: 10px 0;
+      letter-spacing: 0.2px;
+    }
+    .impact-box {
+      background: var(--gold-light);
+      border: 1px solid var(--gold-border);
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin-top: 18px;
+      font-size: 16px;
+      color: var(--text);
+      position: relative;
+    }
+    .impact-box::before {
+      content: '“';
+      position: absolute;
+      font-size: 60px;
+      color: var(--gold);
+      opacity: 0.15;
+      top: -10px;
+      left: 10px;
+      font-family: serif;
+    }
+    .small-note {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 14px;
+      font-style: italic;
+    }
+    .segment {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      border: 1px solid var(--border-color);
+      opacity: 0.35;
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+    }
+    .segment:hover {
+      opacity: 0.75;
+    }
+    .segment.active {
+      opacity: 1;
+      border: 2px solid var(--gold);
+      box-shadow: var(--active-shadow);
+      transform: scale(1.01);
+      cursor: default;
+    }
+    .segment-header-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+    .time {
+      display: inline-block;
+      background: var(--navy);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 100px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    body.stage-mode .time {
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+    .section-label {
+      display: inline-block;
+      background: var(--red);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 100px;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+    }
+    body.stage-mode .section-label {
+      background: var(--red-light);
+      color: var(--red);
+    }
+    .segment h2 {
+      margin: 8px 0 16px;
+      color: var(--blue);
+      font-family: var(--font-ui);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    body.stage-mode .segment h2 {
+      color: var(--gold);
+    }
+    .cue {
+      background: var(--blue-light);
+      border-left: 5px solid var(--blue);
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      margin: 18px 0;
+      color: var(--navy);
+      font-size: 15px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border-top: 1px solid var(--blue-border);
+      border-right: 1px solid var(--blue-border);
+      border-bottom: 1px solid var(--blue-border);
+    }
+    .cue::before {
+      content: '⚡️';
+      font-size: 16px;
+    }
+    body.stage-mode .cue {
+      background: var(--blue-light);
+      border-color: var(--blue-border);
+      color: #cbd8ec;
+    }
+    .segment-checklist {
+      margin: 15px 0;
+      background: var(--soft);
+      padding: 10px 15px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .segment-checklist-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .checklist-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      cursor: pointer;
+    }
+    .checklist-row input[type="checkbox"] {
+      cursor: pointer;
+      accent-color: var(--gold);
+    }
+    .script {
+      font-size: 22px;
+      background: transparent;
+      padding: 5px 0;
+      transition: font-size 0.2s ease;
+      color: var(--text);
+    }
+    .script p {
+      margin: 18px 0;
+      line-height: 1.5;
+    }
+    .pause {
+      color: var(--red);
+      font-weight: 800;
+      font-style: italic;
+      background-color: var(--red-light);
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px dashed var(--red-border);
+      font-size: 0.9em;
+      display: inline-block;
+    }
+    .speaker-name {
+      color: var(--navy);
+      font-weight: 800;
+      border-bottom: 2px solid var(--gold);
+      padding-bottom: 1px;
+    }
+    body.stage-mode .speaker-name {
+      color: #fff;
+      border-bottom-color: var(--gold);
+    }
+    .emergency-wrapper {
+      margin-top: 40px;
+      border-top: 2px solid var(--border-color);
+      padding-top: 30px;
+    }
+    .emergency-wrapper h3 {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: var(--red);
+    }
+    details {
+      background: var(--card-bg);
+      border-radius: 12px;
+      margin-bottom: 15px;
+      padding: 18px 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      border: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+    details[open] {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    }
+    details.emergency {
+      border-left: 6px solid var(--red);
+      background-color: var(--red-light);
+      border-color: var(--red-border);
+    }
+    details.emergency[open] {
+      background-color: var(--card-bg);
+    }
+    summary {
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--navy);
+      outline: none;
+      user-select: none;
+    }
+    body.stage-mode summary {
+      color: var(--gold);
+    }
+    details.emergency summary {
+      color: var(--red);
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(7, 26, 61, 0.95);
+      border-top: 2px solid var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 30px;
+      z-index: 200;
+      box-shadow: 0 -8px 25px rgba(0,0,0,0.25);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    body.stage-mode .bottom-nav {
+      background: rgba(0, 0, 0, 0.96);
+      border-top-color: var(--gold);
+    }
+    .bottom-nav-controls {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    .bottom-nav button {
+      min-width: 110px;
+      justify-content: center;
+      background: var(--white);
+      color: var(--navy);
+      border: none;
+    }
+    body.stage-mode .bottom-nav button {
+      background: #18233c;
+      color: white;
+    }
+    .bottom-nav button.primary-btn {
+      background: var(--gold);
+      color: #111;
+      font-weight: 700;
+    }
+    body.stage-mode .bottom-nav button.primary-btn {
+      background: var(--gold);
+      color: #111;
+    }
+    .segment-counter {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      width: 90%;
+      max-width: 450px;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+    .modal-overlay.open .modal-card {
+      transform: scale(1);
+    }
+    .modal-card h3 {
+      margin-top: 0;
+      font-size: 20px;
+      color: var(--navy);
+      font-family: var(--font-ui);
+    }
+    body.stage-mode .modal-card h3 {
+      color: var(--gold);
+    }
+    .modal-card ul {
+      padding-left: 20px;
+      margin: 15px 0;
+    }
+    .modal-card li {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .shortcut-tag {
+      background: var(--soft);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .mobile-menu-btn {
+      display: none;
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #111;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+      z-index: 400;
+      border: none;
+      cursor: pointer;
+      font-size: 22px;
+    }
+    .mobile-menu-btn:active {
+      transform: scale(0.92);
+    }
+    @media (max-width: 1024px) {
+      .mobile-menu-btn {
+        display: flex;
+      }
+    }
+    /* ===== Swipe hint overlay ===== */
+    .swipe-hint {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 300;
+      opacity: 1;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .swipe-hint.hidden {
+      opacity: 0;
+    }
+    /* ===== Offline indicator ===== */
+    .offline-banner {
+      display: none;
+      background: #dc3545;
+      color: white;
+      text-align: center;
+      padding: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 99;
+    }
+    .offline-banner.visible {
+      display: block;
+    }
+    /* Mobile/Tablet responsive overrides */
+    @media (max-width: 768px) {
+      header {
+        padding: 12px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      header .event-meta {
+        max-width: 100%;
+      }
+      header h1 {
+        font-size: 17px;
+      }
+      header p {
+        font-size: 12px;
+      }
+      .dashboard-timers {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .timer-card {
+        min-width: 75px;
+        padding: 5px 8px;
+      }
+      .timer-value {
+        font-size: 13px;
+      }
+      .control-bar {
+        padding: 10px 16px;
+        top: auto;
+        position: static;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .control-bar-section {
+        justify-content: center;
+      }
+      main {
+        padding: 12px 12px 120px;
+      }
+      .segment {
+        padding: 20px;
+      }
+      .segment h2 {
+        font-size: 20px;
+      }
+      .script {
+        font-size: 19px !important;
+      }
+      .script p {
+        margin: 14px 0;
+      }
+      .event-card {
+        padding: 18px;
+      }
+      .event-card h2 {
+        font-size: 22px;
+      }
+      .bottom-nav {
+        padding: 10px 12px;
+      }
+      .bottom-nav button {
+        min-width: 60px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .bottom-nav-controls {
+        gap: 8px;
+      }
+      .sidebar.open {
+        width: 280px;
+      }
+      .impact-box {
+        font-size: 14px;
+        padding: 14px 16px;
+      }
+      .cue {
+        font-size: 14px;
+        padding: 12px 14px;
+      }
+      details {
+        padding: 14px 16px;
+      }
+      .swipe-hint {
+        bottom: 75px;
+        font-size: 12px;
+        padding: 8px 16px;
+      }
+      .mobile-menu-btn {
+        bottom: 75px;
+        width: 48px;
+        height: 48px;
+        font-size: 20px;
+      }
+    }
+    @media (max-width: 480px) {
+      .timer-card {
+        min-width: 65px;
+        padding: 4px 6px;
+      }
+      .timer-value {
+        font-size: 12px;
+      }
+      .timer-label {
+        font-size: 9px;
+      }
+      .segment {
+        padding: 16px;
+      }
+      .script {
+        font-size: 17px !important;
+      }
+      .segment-header-badges {
+        gap: 6px;
+      }
+      .time, .section-label {
+        font-size: 11px;
+        padding: 3px 8px;
+      }
+      .segment h2 {
+        font-size: 18px;
+      }
+    }
+    /* Touch-friendly: bigger tap targets */
+    @media (hover: none) and (pointer: coarse) {
+      .sidebar-item {
+        padding: 14px 12px;
+      }
+      button {
+        padding: 10px 18px;
+      }
+      .bottom-nav button {
+        padding: 10px 14px;
+      }
+    }
+  </style>
+  <!-- Service Worker registration for offline support -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {
+          // Service worker not available (static hosting without sw.js is fine)
+        });
+      });
+    }
+  </script>
+</head>
+<body>
+<div id="progress-bar" aria-hidden="true"></div>
+<div class="offline-banner" id="offline-banner">📡 You are offline — script is cached and available</div>
+<div class="app-container">
+  <!-- Sidebar Quick Nav Drawer -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h3>Agenda Outline</h3>
+      <p>Quick Jumps & Progress</p>
+    </div>
+    <div class="sidebar-nav" id="sidebar-items-container">
+      <!-- Items dynamically populated via JS -->
+    </div>
+    <div class="sidebar-footer">
+      <div class="slider-container">
+        <span>Font Size:</span>
+        <input type="range" id="sidebarFontSizeSlider" min="16" max="32" value="22" oninput="changeFontSize(this.value)" />
+      </div>
+      <button class="secondary" onclick="openHelpModal()">⌨️ Clicker Help</button>
+    </div>
+  </aside>
+  <!-- Mobile Sidebar Overlay Backdrop -->
+  <div style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:490;" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+  <!-- Main Scrollable Content -->
+  <div class="main-content" id="main-content">
+    
+    <header>
+      <div class="event-meta">
+        <h1>MC Script — Pravasi Legal Cell Bahrain</h1>
+        <p>Connecting People — 7th Edition | 12 June 2026 | BMC Auditorium</p>
+      </div>
+      <div class="dashboard-timers">
+        <div class="timer-card" onclick="resetStopwatch()" title="Tap to Reset Event Stopwatch">
+          <div class="timer-label">⏱️ Event Time</div>
+          <div class="timer-value" id="event-stopwatch">00:00:00</div>
+        </div>
+        <div class="timer-card" onclick="toggleSegmentTimer()" title="Tap to Play/Pause Countdown">
+          <div class="timer-label">⏳ Sec Timer</div>
+          <div class="timer-value" id="segment-timer">00:00</div>
+        </div>
+        <div class="timer-card">
+          <div class="timer-label">🇧🇭 Local Time</div>
+          <div class="timer-value" id="bahrain-clock">00:00:00</div>
+        </div>
+      </div>
+    </header>
+    <!-- Top sticky controls -->
+    <div class="control-bar">
+      <div class="control-bar-section">
+        <button class="primary" onclick="previousSegment()">◀ Previous</button>
+        <button class="primary" onclick="nextSegment()">Next ▶</button>
+        <button class="danger btn-stage-toggle" onclick="toggleStageMode()">🎭 Stage Mode</button>
+      </div>
+      <div class="control-bar-section">
+        <div class="slider-container">
+          <span>Speed:</span>
+          <input type="range" id="scrollSpeedSlider" min="1" max="10" value="3" />
+        </div>
+        <button id="btn-autoscroll" onclick="toggleAutoScroll()">▶ Auto-Scroll</button>
+        <button class="secondary" onclick="scrollToTop()">Top ↑</button>
+      </div>
+    </div>
+    <main>
+      <!-- Event card info -->
+      <section class="event-card">
+        <h2>Fazila Rani Kalith — MC Running Script</h2>
+        <div class="tagline">Your role: Calm control, graceful transitions, and dignified energy.</div>
+        <div class="impact-box">
+          <strong>Anchor Thought:</strong><br>
+          "Tonight is not only about legal awareness; it is about empowering people with clarity, access, and confidence."
+        </div>
+        <p class="small-note">
+          MC reminder: Speak slowly. Smile lightly. Do not rush names. Pause after every important title. 
+          You are not only announcing the agenda — you are holding the flow of the room.
+        </p>
+      </section>
+      <!-- Segment 0 (Networking & Registration) -->
+      <section class="segment active" id="seg-0" onclick="selectSegment(0)">
+        <div class="segment-header-badges">
+          <span class="time">6:30 PM – 6:55 PM</span>
+          <span class="section-label">Registration</span>
+        </div>
+        <h2>Networking & Registration</h2>
+        <div class="cue">Cue: Background music playing. Respected guests and participants arriving and registering.</div>
+        <div class="segment-checklist">
+          <div class="segment-checklist-title">Registration Checklist</div>
+          <label class="checklist-row"><input type="checkbox" onclick="event.stopPropagation()"> Background slides running on screen</label>
+          <label class="checklist-row"><input type="checkbox" onclick="event.stopPropagation()"> Registration desk staffed and ready</label>
+          <label class="checklist-row"><input type="checkbox" onclick="event.stopPropagation()"> Welcome music active</label>
+        </div>
+        <div class="script" itemscope itemtype="https://schema.org/Text">
+          <p>Welcome to <strong>Connecting People — 7th Edition</strong>, organized by <strong>Pravasi Legal Cell (PLC), Bahrain Chapter</strong>.</p>
+          <p>Networking and registration are currently in progress. Respected dignitaries, guests, community leaders, and participants are arriving and taking their seats.</p>
+          <p>The main programme will officially commence at 6:55 PM.</p>
+        </div>
+      </section>
+      <!-- Segment 1 (Inviting Guests to be Seated) -->
+      <section class="segment" id="seg-1" onclick="selectSegment(1)">
+        <div class="segment-header-badges">
+          <span class="time">6:55 PM – 7:00 PM</span>
+          <span class="section-label">Opening Control</span>
+        </div>
+        <h2>MC: Fazila Rani Kalith - Inviting all to be seated</h2>
+        <div class="cue">Cue: Stand confidently. Wait for the room to settle before starting.</div>
+        <div class="script">
+          <p>Good evening, respected dignitaries, distinguished guests, officials, community leaders, members of Pravasi Legal Cell, representatives from various authorities, ladies and gentlemen.</p>
+          <p>May I kindly request everyone to take their seats as we are about to begin the programme.</p>
+          <p>Once again, a warm welcome to all of you to <strong>Connecting People — 7th Edition</strong>, a Legal Awareness and Community Engagement Programme organized by <strong>Pravasi Legal Cell, Bahrain Chapter</strong>.</p>
+          <p>Dear guests, we request you to kindly switch your mobile phones to silent mode so that we can proceed smoothly with today's programme.</p>
+          <p>Thank you for your cooperation.</p>
+        </div>
+      </section>
+      <!-- Segment 2 (Initial Address) -->
+      <section class="segment" id="seg-2" onclick="selectSegment(2)">
+        <div class="segment-header-badges">
+          <span class="time">7:00 PM – 7:05 PM</span>
+          <span class="section-label">Initial Address</span>
+        </div>
+        <h2>Initial Address</h2>
+        <div class="cue">Cue: Warm, composed, and sincere. This is where you create your first impact.</div>
+        <div class="script">
+          <p>Good evening once again.</p>
+          <p>It is my privilege and pleasure to welcome you all to this meaningful gathering of awareness, support, and community connection.</p>
+          <p>Tonight's programme brings together government officials, legal professionals, embassy representatives, community leaders, and members of the public with one shared purpose:</p>
+          <p><strong>To empower people with legal awareness, practical guidance, and stronger community support.</strong></p>
+          <p>The theme of this evening, <strong>"Connecting People,"</strong> is very important. Because when people are aware, they are stronger. When people have access to the right guidance, they make better decisions. And when communities come together, support becomes more meaningful.</p>
+          <p>On behalf of <strong>Pravasi Legal Cell Bahrain Chapter</strong>, I extend a warm welcome to all our dignitaries, speakers, panelists, officials, invited guests, media representatives, and every participant present here this evening.</p>
+          <p>We are honored to have with us respected representatives from Traffic, LMRA, NPRA, SIO, IOM, Embassy officials, and legal professionals.</p>
+          <p>We look forward to an informative and impactful evening.</p>
+          <p>To begin the programme, may I now invite your attention to the opening video of Pravasi Legal Cell.</p>
+        </div>
+      </section>
+      <!-- Segment 3 (Video) -->
+      <section class="segment" id="seg-3" onclick="selectSegment(3)">
+        <div class="segment-header-badges">
+          <span class="time">7:05 PM – 7:10 PM</span>
+          <span class="section-label">Video</span>
+        </div>
+        <h2>Opening Video of Pravasi Legal Cell</h2>
+        <div class="cue">Cue: Look toward technical team. Keep it simple.</div>
+        <div class="script">
+          <p>Ladies and gentlemen, we will now have the <strong>Opening Video of Pravasi Legal Cell</strong>.</p>
+          <p>May I request the technical team to kindly play the video.</p>
+          <p><span class="pause">[Video plays]</span></p>
+          <p>Thank you.</p>
+          <p>That video beautifully reflects the mission and commitment of Pravasi Legal Cell — to stand for people, awareness, access, and justice.</p>
+          <p>We will now move to the official inauguration of today's programme.</p>
+        </div>
+      </section>
+      <!-- Segment 4 (Welcome Address) -->
+      <section class="segment" id="seg-4" onclick="selectSegment(4)">
+        <div class="segment-header-badges">
+          <span class="time">7:10 PM – 7:15 PM</span>
+          <span class="section-label">Official Inauguration</span>
+        </div>
+        <h2>Welcome Address</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Mr. Mohammed Saleem</span>, Acting Secretary, PLC Bahrain Chapter</div>
+        <div class="script">
+          <p>To formally welcome this distinguished gathering, may I now invite <strong><span class="speaker-name">Mr. Mohammed Saleem</span></strong>, Acting Secretary, Pravasi Legal Cell Bahrain Chapter, to deliver the welcome address.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[Welcome Address]</span></p>
+          <p>Thank you, Mr. Mohammed Saleem, for your warm welcome and for setting the tone for today's programme.</p>
+        </div>
+      </section>
+      <!-- Segment 5 (Lighting Lamp) -->
+      <section class="segment" id="seg-5" onclick="selectSegment(5)">
+        <div class="segment-header-badges">
+          <span class="time">7:15 PM – 7:20 PM</span>
+          <span class="section-label">Ceremonial Moment</span>
+        </div>
+        <h2>Lighting of the Traditional Lamp</h2>
+        <div class="cue">Cue: Speak slowly. This is a photo-worthy moment. By All Dignitaries & Special Guests.</div>
+        <div class="script">
+          <p>We now move to a symbolic and graceful moment — the <strong>lighting of the traditional lamp</strong>.</p>
+          <p>The lighting of the lamp represents knowledge, hope, clarity, and the removal of darkness. It reminds us that awareness is the first step toward empowerment.</p>
+          <p>May I kindly invite all dignitaries and special guests to come forward for the lighting of the traditional lamp.</p>
+          <p>May I also request the audience to join us with a warm round of applause as we mark the official inauguration of this programme.</p>
+          <p><span class="pause">[Lamp lighting]</span></p>
+          <p>Thank you to all our dignitaries and special guests.</p>
+          <p>May I request everyone to kindly return to their seats.</p>
+        </div>
+      </section>
+      <!-- Segment 6 (Presidential Address) -->
+      <section class="segment" id="seg-6" onclick="selectSegment(6)">
+        <div class="segment-header-badges">
+          <span class="time">7:20 PM – 7:25 PM</span>
+          <span class="section-label">Address</span>
+        </div>
+        <h2>Presidential Address</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Adv. Jose Abraham</span>, Global President, Pravasi Legal Cell, Advocate-on-Record, Supreme Court of India</div>
+        <div class="script">
+          <p>We will now proceed with the Presidential Address.</p>
+          <p>May I invite <strong><span class="speaker-name">Adv. Jose Abraham</span></strong>, Global President of Pravasi Legal Cell and Advocate-on-Record, Supreme Court of India, to deliver the Presidential Address.</p>
+          <p>Please welcome him with a warm round of applause.</p>
+          <p><span class="pause">[Presidential Address]</span></p>
+          <p>Thank you, Adv. Jose Abraham, for your valuable words and for your continued leadership in strengthening legal awareness and community support.</p>
+        </div>
+      </section>
+      <!-- Segment 7 (Patron Speech) -->
+      <section class="segment" id="seg-7" onclick="selectSegment(7)">
+        <div class="segment-header-badges">
+          <span class="time">7:25 PM – 7:30 PM</span>
+          <span class="section-label">Patron Speech</span>
+        </div>
+        <h2>Patron Speech</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Mr. Francis Kaitharath</span>, Chairman & Managing Director (CMD), IMAC Bahrain Media City (BMC), Patron, Pravasi Legal Cell Bahrain Chapter</div>
+        <div class="script">
+          <p>We will now have the Patron Speech.</p>
+          <p>May I invite <strong><span class="speaker-name">Mr. Francis Kaitharath</span></strong>, Chairman and Managing Director of IMAC Bahrain Media City and Patron of Pravasi Legal Cell Bahrain Chapter, to address the gathering.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[Patron Speech]</span></p>
+          <p>Thank you, Mr. Francis Kaitharath, for your encouraging words and continued support.</p>
+          <p>Ladies and gentlemen, with this, we conclude the official inauguration segment and move into the awareness sessions of the evening.</p>
+        </div>
+      </section>
+      <!-- Segment 8 (Traffic) -->
+      <section class="segment" id="seg-8" onclick="selectSegment(8)">
+        <div class="segment-header-badges">
+          <span class="time">7:30 PM – 7:40 PM</span>
+          <span class="section-label">Awareness Session</span>
+        </div>
+        <h2>Traffic Awareness Session</h2>
+        <div class="cue">Speaker: Representative from the <span class="speaker-name">General Directorate of Traffic</span></div>
+        <div class="script">
+          <p>Road safety and traffic awareness are important for every resident and member of the community. Awareness of traffic rules protects not only individuals, but also families and society as a whole.</p>
+          <p>We will now have the <strong>Traffic Awareness Session</strong> by the <strong>General Directorate of Traffic</strong>.</p>
+          <p>May I invite the representative from the General Directorate of Traffic to kindly take the stage.</p>
+          <p><span class="pause">[Traffic Awareness Session]</span></p>
+          <p>Thank you to the General Directorate of Traffic for that informative session. Your guidance is highly valuable for all members of the community.</p>
+        </div>
+      </section>
+      <!-- Segment 9 (LMRA) -->
+      <section class="segment" id="seg-9" onclick="selectSegment(9)">
+        <div class="segment-header-badges">
+          <span class="time">7:40 PM – 7:50 PM</span>
+          <span class="section-label">Awareness Session</span>
+        </div>
+        <h2>LMRA Partnership & Outreach Awareness Session</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Mr. Fahad Al Binali</span>, Director of Partnership & Outreach, Labour Market Regulatory Authority (LMRA)</div>
+        <div class="script">
+          <p>We will now move to the <strong>LMRA Partnership and Outreach Awareness Session</strong>.</p>
+          <p>LMRA plays a vital role in supporting clarity, compliance, and awareness for workers and employers in the Kingdom of Bahrain.</p>
+          <p>May I invite <strong><span class="speaker-name">Mr. Fahad Al Binali</span></strong>, Director of Partnership and Outreach, Labour Market Regulatory Authority, LMRA, to deliver the session.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[LMRA Session]</span></p>
+          <p>Thank you, Mr. Fahad Al Binali, for your valuable insights and for helping the community better understand the role and services of LMRA.</p>
+        </div>
+      </section>
+      <!-- Segment 10 (NPRA) -->
+      <section class="segment" id="seg-10" onclick="selectSegment(10)">
+        <div class="segment-header-badges">
+          <span class="time">7:50 PM – 8:00 PM</span>
+          <span class="section-label">Awareness Session</span>
+        </div>
+        <h2>NPRA Awareness Session</h2>
+        <div class="cue">Speakers: Representing NPRA: <span class="speaker-name">Captain Mohammed Abdulaziz Al-Hammadi</span> (Search & Follow-up Officer), <span class="speaker-name">Latifa Fakhro</span>, and <span class="speaker-name">Hasan Buftaim</span> (Visa & Residence Directorate)</div>
+        <div class="script">
+          <p>We will now proceed to the <strong>NPRA Awareness Session</strong>.</p>
+          <p>This session is especially important because awareness regarding passports, residence, visa, and related processes helps people avoid confusion and manage their responsibilities properly.</p>
+          <p>May I invite the representatives from NPRA:</p>
+          <p><strong><span class="speaker-name">Captain Mohammed Abdulaziz Al-Hammadi</span></strong>, Search & Follow-up Officer,<br>
+          <strong><span class="speaker-name">Latifa Fakhro</span></strong>,<br>
+          and <strong><span class="speaker-name">Hasan Buftaim</span></strong>, Visa & Residence Directorate.</p>
+          <p>Please welcome them with a warm round of applause.</p>
+          <p><span class="pause">[NPRA Session]</span></p>
+          <p>Thank you to the NPRA representatives for the informative and practical guidance. We truly appreciate your time and support.</p>
+        </div>
+      </section>
+      <!-- Segment 11 (SIO) -->
+      <section class="segment" id="seg-11" onclick="selectSegment(11)">
+        <div class="segment-header-badges">
+          <span class="time">8:00 PM – 8:10 PM</span>
+          <span class="section-label">Awareness Session</span>
+        </div>
+        <h2>SIO - Social Insurance Awareness Session</h2>
+        <div class="cue">Speakers: SIO Representatives: <span class="speaker-name">Ms. Maryam Juma Fezaia</span> (Head of Work Injuries), <span class="speaker-name">Ms. Noor Ahmed Al-Sayegh</span> (Information Systems Analyst, Work Injuries Benefits & Indemnities), and <span class="speaker-name">Mr. Faisal Khaled Abdullah</span> (Insurance Services Specialist, End of Service Indemnity)</div>
+        <div class="script">
+          <p>We will now move to the <strong>SIO — Social Insurance Awareness Session</strong>.</p>
+          <p>Social insurance awareness is essential for workers, employers, and families. It supports security, responsibility, and long-term protection.</p>
+          <p>May I invite the representatives from SIO:</p>
+          <p><strong><span class="speaker-name">Ms. Maryam Juma Fezaia</span></strong>, Head of Work Injuries,<br>
+          <strong><span class="speaker-name">Ms. Noor Ahmed Al-Sayegh</span></strong>, Information Systems Analyst, Work Injuries Benefits & Indemnities,<br>
+          and <strong><span class="speaker-name">Mr. Faisal Khaled Abdullah</span></strong>, Insurance Services Specialist, End of Service Indemnity.</p>
+          <p>Please welcome them.</p>
+          <p><span class="pause">[SIO Session]</span></p>
+          <p>Thank you to the SIO team for the valuable awareness session and for explaining such important information to the community.</p>
+        </div>
+      </section>
+      <!-- Segment 12 (IOM) -->
+      <section class="segment" id="seg-12" onclick="selectSegment(12)">
+        <div class="segment-header-badges">
+          <span class="time">8:10 PM – 8:20 PM</span>
+          <span class="section-label">Presentation</span>
+        </div>
+        <h2>IOM Presentation</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Ms. Nihal AKL</span>, Project Officer (Labour Mobility), International Organization for Migration (IOM), Bahrain</div>
+        <div class="script">
+          <p>We will now proceed to the <strong>IOM Presentation</strong>.</p>
+          <p>The International Organization for Migration plays an important role in supporting safe, informed, and dignified migration.</p>
+          <p>May I invite <strong><span class="speaker-name">Ms. Nihal AKL</span></strong>, Project Officer, Labour Mobility, International Organization for Migration, IOM Bahrain, to deliver the presentation.</p>
+          <p>Please welcome her.</p>
+          <p><span class="pause">[IOM Presentation]</span></p>
+          <p>Thank you, Ms. Nihal AKL, for your meaningful presentation and for highlighting the importance of safe and informed migration.</p>
+        </div>
+      </section>
+      <!-- Segment 13 (Embassy Consular Session) -->
+      <section class="segment" id="seg-13" onclick="selectSegment(13)">
+        <div class="segment-header-badges">
+          <span class="time">8:20 PM – 8:30 PM</span>
+          <span class="section-label">Community Welfare</span>
+        </div>
+        <h2>Embassy Consular / Community Welfare Session</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Mr. Lavish Chauhan</span>, Chancery & Community Welfare Wing Attaché, Embassy of India</div>
+        <div class="script">
+          <p>We will now move to the <strong>Embassy Consular and Community Welfare Session</strong>.</p>
+          <p>Embassies play a very important role in supporting their nationals, especially in matters related to consular services, welfare, emergency support, and community guidance.</p>
+          <p>May I invite <strong><span class="speaker-name">Mr. Lavish Chauhan</span></strong>, Chancery and Community Welfare Wing Attaché, Embassy of India, to address the gathering.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[Embassy of India Session]</span></p>
+          <p>Thank you, Mr. Lavish Chauhan, for your valuable words and for your continued service to the community.</p>
+          <p>We also acknowledge the presence and support of embassy representatives from the <strong>Embassy of Sri Lanka</strong>, <strong>Embassy of Nepal</strong>, <strong>Embassy of the Philippines</strong>, and <strong>Embassy of Bangladesh</strong>.</p>
+          <p>Your presence today reflects the importance of collective community welfare, and we sincerely appreciate your support.</p>
+        </div>
+      </section>
+      <!-- Segment 14 (Panel Discussion) -->
+      <section class="segment" id="seg-14" onclick="selectSegment(14)">
+        <div class="segment-header-badges">
+          <span class="time">8:30 PM – 8:50 PM</span>
+          <span class="section-label">Legal Talk</span>
+        </div>
+        <h2>Panel Discussion - Legal Talk</h2>
+        <div class="cue">Panel Lawyers: Adv. Bushra Mayoof and Adv. Tariq Alow | Moderator: Raji Unnikrishnan</div>
+        <div class="script">
+          <p>Ladies and gentlemen, we now come to one of the key segments of this evening — the <strong>Panel Discussion: Legal Talk</strong>.</p>
+          <p>Legal awareness is not only about knowing the law in theory. It is about understanding what to do, where to go, whom to approach, and how to act responsibly when a situation arises.</p>
+          <p>For this panel, we are honored to have respected legal professionals with us:</p>
+          <p><strong><span class="speaker-name">Advocate Bushra Mayoof</span></strong><br>
+          and <strong><span class="speaker-name">Advocate Tariq Alow</span></strong>.</p>
+          <p>The session will be moderated by <strong><span class="speaker-name">Raji Unnikrishnan</span></strong>.</p>
+          <p>May I invite our panel lawyers and moderator to kindly take their seats on stage.</p>
+          <p><span class="pause">[Panelists come to stage]</span></p>
+          <p>Thank you.</p>
+          <p>I now hand over the session to our moderator, <strong>Mr. Raji Unnikrishnan</strong>.</p>
+          <p><span class="pause">[Panel Discussion]</span></p>
+          <p>Thank you to our respected panel lawyers, Advocate Bushra Mayoof and Advocate Tariq Alow, and to our moderator, Mr. Raji Unnikrishnan, for such a useful and insightful discussion.</p>
+          <p>I am sure the audience found this session very informative and practical.</p>
+        </div>
+      </section>
+      <!-- Segment 15 (Open Q&A) -->
+      <section class="segment" id="seg-15" onclick="selectSegment(15)">
+        <div class="segment-header-badges">
+          <span class="time">8:50 PM – 9:10 PM</span>
+          <span class="section-label">Open Q&A</span>
+        </div>
+        <h2>Open Q&A Session</h2>
+        <div class="cue">Moderator: Raji Unnikrishnan | Representatives from: Embassy Officials, LMRA, NPRA, SIO, IOM, General Directorate of Traffic, Pravasi Legal Cell (PLC)</div>
+        <div class="script">
+          <p>Ladies and gentlemen, we will now begin the <strong>Open Q&A Session</strong>.</p>
+          <p>This is an important opportunity for the audience to ask questions and receive guidance from the representatives and experts present with us today.</p>
+          <p>We have representatives from Embassy officials, LMRA, NPRA, SIO, IOM, General Directorate of Traffic, and Pravasi Legal Cell.</p>
+          <p>The session will be moderated by <strong><span class="speaker-name">Mr. Raji Unnikrishnan</span></strong>.</p>
+          <p>Before we begin, may I kindly request the audience to keep questions brief, clear, and general in nature so that we can accommodate as many questions as possible within the available time.</p>
+          <p>For personal or sensitive cases, we request you to kindly approach the concerned authority or representative after the session for proper guidance.</p>
+          <p>I now invite Mr. Raji Unnikrishnan to moderate the Q&A session.</p>
+          <p><span class="pause">[Q&A Session]</span></p>
+          <p>Thank you, Mr. Raji Unnikrishnan.</p>
+          <p>Thank you to all the representatives and experts for addressing the questions with clarity and patience. And thank you to the audience for your active participation.</p>
+          <p>This interaction is exactly what community engagement is about — bringing people closer to the right information and the right support.</p>
+        </div>
+      </section>
+      <!-- Segment 16 (Closing Remarks) -->
+      <section class="segment" id="seg-16" onclick="selectSegment(16)">
+        <div class="segment-header-badges">
+          <span class="time">9:10 PM – 9:15 PM</span>
+          <span class="section-label">Closing</span>
+        </div>
+        <h2>Closing Remarks</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Raji Unnikrishnan</span></div>
+        <div class="script">
+          <p>We now move toward the closing part of today's programme.</p>
+          <p>To deliver the closing remarks, may I invite <strong><span class="speaker-name">Mr. Raji Unnikrishnan</span></strong>.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[Closing Remarks]</span></p>
+          <p>Thank you, Mr. Raji Unnikrishnan, for your thoughtful closing remarks and for your contribution throughout the evening.</p>
+        </div>
+      </section>
+      <!-- Segment 17 (Vote of Thanks) -->
+      <section class="segment" id="seg-17" onclick="selectSegment(17)">
+        <div class="segment-header-badges">
+          <span class="time">9:15 PM – 9:20 PM</span>
+          <span class="section-label">Vote of Thanks</span>
+        </div>
+        <h2>Vote of Thanks</h2>
+        <div class="cue">Speaker: <span class="speaker-name">Ganesh Murthy</span>, Treasurer, PLC Bahrain</div>
+        <div class="script">
+          <p>Gratitude is an important part of every successful programme.</p>
+          <p>To deliver the Vote of Thanks, may I invite <strong><span class="speaker-name">Ganesh Murthy</span></strong>, Treasurer, Pravasi Legal Cell Bahrain Chapter.</p>
+          <p>Please welcome him.</p>
+          <p><span class="pause">[Vote of Thanks]</span></p>
+          <p>Thank you, Ganesh Murthy, for the heartfelt vote of thanks.</p>
+        </div>
+      </section>
+      <!-- Segment 18 (Photo Session & Networking) -->
+      <section class="segment" id="seg-18" onclick="selectSegment(18)">
+        <div class="segment-header-badges">
+          <span class="time">9:20 PM – 9:30 PM</span>
+          <span class="section-label">Final Segment</span>
+        </div>
+        <h2>Photo Session & Networking</h2>
+        <div class="cue">Cue: Warm closing. Do not rush. End with dignity. All Guests & Dignitaries.</div>
+        <div class="script">
+          <p>Ladies and gentlemen, we have now reached the final part of today's programme.</p>
+          <p>We will proceed with the <strong>photo session and networking</strong>.</p>
+          <p>May I kindly request all dignitaries, special guests, speakers, representatives, panelists, and organizers to remain available for the group photograph.</p>
+          <p>Our organizing team will guide everyone for the photo session.</p>
+          <p>On behalf of Pravasi Legal Cell Bahrain Chapter, thank you all once again for being part of <strong>Connecting People — 7th Edition</strong>.</p>
+          <p>Your presence, participation, and support have made this evening meaningful.</p>
+          <p>Let us continue to stay connected, stay informed, and stay empowered.</p>
+          <p>Thank you, good night, and wishing you all a safe journey home.</p>
+        </div>
+      </section>
+      <!-- Emergency Guidelines & MC Reminders (Collapsed by default, styled beautifully) -->
+      <div class="emergency-wrapper">
+        <h3>🚨 Reference & Support Guides</h3>
+        
+        <details class="emergency">
+          <summary>Emergency Lines — Use If Needed</summary>
+          <div class="script">
+            <p><strong>If there is a delay:</strong><br>
+            Ladies and gentlemen, we request your kind patience for a moment as we make the necessary arrangements to proceed with the next segment. Thank you for your understanding.</p>
+            <p><strong>If a speaker is not ready:</strong><br>
+            While we prepare for the next session, I would like to once again acknowledge the presence of all our distinguished guests and community members. Today's programme is a reminder that awareness becomes stronger when institutions and communities come together.</p>
+            <p><strong>If you need to control time politely:</strong><br>
+            Thank you so much, sir/ma'am, for those valuable points. In the interest of time and to respect the full programme schedule, may I request us to move to the next part of the session.</p>
+            <p><strong>If the audience is noisy:</strong><br>
+            Ladies and gentlemen, may I kindly request your attention. We are proceeding with an important session, and your cooperation will help everyone benefit from the programme.</p>
+            <p><strong>If technical issue happens:</strong><br>
+            Thank you for your patience. Our technical team is looking into it. We will continue shortly.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Fazila's MC Reminders & Best Practices</summary>
+          <div class="script" style="font-size: 18px;">
+            <p><strong>1. Your first 30 seconds matter.</strong><br>
+            Stand still, smile gently, and begin only when the room is listening.</p>
+            <p><strong>2. Do not rush names.</strong><br>
+            Say each name clearly. Pause before and after important titles.</p>
+            <p><strong>3. Your voice should carry calm authority.</strong><br>
+            You are not asking for attention nervously. You are guiding the programme respectfully.</p>
+            <p><strong>4. Keep checking time.</strong><br>
+            If a session is running long, use the polite time-control line.</p>
+            <p><strong>5. Your power line:</strong><br>
+            "Tonight is not only about legal awareness; it is about empowering people with clarity, access, and confidence."</p>
+          </div>
+        </details>
+      </div>
+    </main>
+    <!-- Bottom navigation controls (Fixed/Sticky) -->
+    <div class="bottom-nav">
+      <div class="segment-counter">
+        Segment <span id="bottom-current-index">1</span> of <span id="bottom-total-count">19</span>
+      </div>
+      <div class="bottom-nav-controls">
+        <button onclick="previousSegment()">◀ Prev</button>
+        <button class="primary-btn" onclick="nextSegment()">Next ▶</button>
+        <button class="secondary" onclick="scrollToTop()">Top ↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Mobile Nav Toggle -->
+<button class="mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Toggle Navigation Drawer">☰</button>
+<!-- Help Modal -->
+<div class="modal-overlay" id="help-modal" onclick="closeHelpModal()">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <h3>⌨️ Clicker & Keyboard Shortcuts</h3>
+    <p>We have built-in presenter clicker support for Fazila to control the script hands-free on stage.</p>
+    <ul>
+      <li><span class="shortcut-tag">Spacebar</span> or <span class="shortcut-tag">➔</span> (Right Arrow) or <span class="shortcut-tag">Page Down</span> or <span class="shortcut-tag">Enter</span> : Advance to the <strong>next</strong> script segment.</li>
+      <li><span class="shortcut-tag">Backspace</span> or <span class="shortcut-tag">◀</span> (Left Arrow) or <span class="shortcut-tag">Page Up</span> : Go back to the <strong>previous</strong> script segment.</li>
+      <li>The active segment automatically scrolls into the exact center of the screen, ensuring you never lose your spot.</li>
+    </ul>
+    <button class="primary" style="margin-top: 15px; width: 100%; justify-content: center;" onclick="closeHelpModal()">Got It!</button>
+  </div>
+</div>
+<script>
+  // Elements list & Segment state
+  const segments = document.querySelectorAll('.segment');
+  const mainContent = document.getElementById('main-content');
+  const sidebarItemsContainer = document.getElementById('sidebar-items-container');
+  const bottomCurrentIndex = document.getElementById('bottom-current-index');
+  const bottomTotalCount = document.getElementById('bottom-total-count');
+  
+  let currentSegment = 0;
+  let fontScale = 22;
+  
+  // Stopwatch & Bahrain Clock Variables
+  let eventStartTime = null;
+  let stopwatchInterval = null;
+  let clockInterval = null;
+  let segmentTimerInterval = null;
+  let segmentTimeRemaining = 0;
+  let isSegmentTimerPaused = false;
+  
+  // Segment details mapping (Duration in minutes)
+  const segmentDurations = [
+    25, 5, 5, 5, 5, 5, 5, 5, 10, 10,
+    10, 10, 10, 10, 20, 20, 5, 5, 10
+  ];
+  // Set total segment counts in bottom nav
+  bottomTotalCount.textContent = segments.length;
+  
+  // Initialize Agenda Sidebar dynamically
+  function initializeSidebar() {
+    sidebarItemsContainer.innerHTML = '';
+    segments.forEach((segment, idx) => {
+      const title = segment.querySelector('h2').innerText;
+      const timeRange = segment.querySelector('.time').innerText;
+      
+      const item = document.createElement('div');
+      item.className = 'sidebar-item' + (idx === currentSegment ? ' active' : '');
+      item.id = `sidebar-item-${idx}`;
+      item.onclick = (e) => {
+        if (e.target.closest('.sidebar-item-check')) return;
+        selectSegment(idx);
+        toggleSidebar(false);
+      };
+      
+      const check = document.createElement('div');
+      check.className = 'sidebar-item-check';
+      check.onclick = (e) => {
+        e.stopPropagation();
+        item.classList.toggle('checked');
+      };
+      
+      const info = document.createElement('div');
+      info.className = 'sidebar-item-info';
+      
+      const labelText = document.createElement('div');
+      labelText.innerText = `${idx + 1}. ${title}`;
+      
+      const timeText = document.createElement('div');
+      timeText.className = 'sidebar-item-time';
+      timeText.innerText = timeRange;
+      
+      info.appendChild(labelText);
+      info.appendChild(timeText);
+      item.appendChild(check);
+      item.appendChild(info);
+      sidebarItemsContainer.appendChild(item);
+    });
+  }
+  
+  // Handle active state changes
+  function updateActiveSegment() {
+    segments.forEach((segment, index) => {
+      segment.classList.toggle('active', index === currentSegment);
+      const sidebarItem = document.getElementById(`sidebar-item-${index}`);
+      if (sidebarItem) {
+        sidebarItem.classList.toggle('active', index === currentSegment);
+        if (index < currentSegment) {
+          sidebarItem.classList.add('checked');
+        }
+      }
+    });
+    bottomCurrentIndex.textContent = currentSegment + 1;
+    // Scroll to center
+    const activeSegment = segments[currentSegment];
+    if (activeSegment) {
+      activeSegment.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    // Reset segment timer
+    startSegmentTimer(segmentDurations[currentSegment]);
+  }
+  
+  // Navigation commands
+  function selectSegment(index) {
+    if (index >= 0 && index < segments.length) {
+      currentSegment = index;
+      updateActiveSegment();
+    }
+  }
+  function nextSegment() {
+    if (currentSegment < segments.length - 1) {
+      currentSegment++;
+      updateActiveSegment();
+    }
+  }
+  function previousSegment() {
+    if (currentSegment > 0) {
+      currentSegment--;
+      updateActiveSegment();
+    }
+  }
+  
+  // Font sizing controls
+  function changeFontSize(val) {
+    fontScale = parseInt(val);
+    document.querySelectorAll('.script').forEach(el => {
+      el.style.fontSize = fontScale + 'px';
+    });
+    const slider = document.getElementById('sidebarFontSizeSlider');
+    if (slider) slider.value = fontScale;
+  }
+  
+  // Stage Mode / Dark Mode Toggle
+  function toggleStageMode() {
+    document.body.classList.toggle('stage-mode');
+  }
+  
+  // Scroll to Top
+  function scrollToTop() {
+    mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  
+  // Sidebar controls for mobile drawer
+  function toggleSidebar(open) {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (open) {
+      sidebar.classList.add('open');
+      sidebar.style.display = 'flex';
+      backdrop.style.display = 'block';
+    } else {
+      sidebar.classList.remove('open');
+      if (window.innerWidth <= 1024) {
+        sidebar.style.display = 'none';
+      }
+      backdrop.style.display = 'none';
+    }
+  }
+  
+  // Help Modal
+  function openHelpModal() {
+    document.getElementById('help-modal').classList.add('open');
+  }
+  function closeHelpModal() {
+    document.getElementById('help-modal').classList.remove('open');
+  }
+  
+  // Clocks and Timers
+  function startClocks() {
+    // Bahrain clock (UTC+3)
+    clockInterval = setInterval(() => {
+      const now = new Date();
+      document.getElementById('bahrain-clock').textContent = now.toLocaleTimeString('en-US', {
+        timeZone: 'Asia/Bahrain',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+    }, 1000);
+    // Event stopwatch
+    eventStartTime = Date.now();
+    stopwatchInterval = setInterval(() => {
+      const elapsedMs = Date.now() - eventStartTime;
+      const hours = String(Math.floor(elapsedMs / 3600000)).padStart(2, '0');
+      const minutes = String(Math.floor((elapsedMs % 3600000) / 60000)).padStart(2, '0');
+      const seconds = String(Math.floor((elapsedMs % 60000) / 1000)).padStart(2, '0');
+      document.getElementById('event-stopwatch').textContent = `${hours}:${minutes}:${seconds}`;
+    }, 1000);
+  }
+  
+  function resetStopwatch() {
+    if (confirm("Reset the master Event stopwatch?")) {
+      eventStartTime = Date.now();
+    }
+  }
+  
+  // Segment Timer countdown
+  function startSegmentTimer(durationMinutes) {
+    if (segmentTimerInterval) clearInterval(segmentTimerInterval);
+    segmentTimeRemaining = durationMinutes * 60;
+    isSegmentTimerPaused = false;
+    updateSegmentTimerDisplay();
+    segmentTimerInterval = setInterval(() => {
+      if (!isSegmentTimerPaused) {
+        segmentTimeRemaining--;
+        updateSegmentTimerDisplay();
+      }
+    }, 1000);
+  }
+  
+  function toggleSegmentTimer() {
+    isSegmentTimerPaused = !isSegmentTimerPaused;
+    const label = document.querySelector('.timer-card:nth-child(2) .timer-label');
+    label.textContent = isSegmentTimerPaused ? "⏳ Paused" : "⏳ Sec Timer";
+  }
+  
+  function updateSegmentTimerDisplay() {
+    const timerValueEl = document.getElementById('segment-timer');
+    const absRemaining = Math.abs(segmentTimeRemaining);
+    const mins = String(Math.floor(absRemaining / 60)).padStart(2, '0');
+    const secs = String(absRemaining % 60).padStart(2, '0');
+    
+    let display = `${mins}:${secs}`;
+    if (segmentTimeRemaining < 0) {
+      display = `-${display}`;
+      timerValueEl.className = "timer-value danger";
+    } else if (segmentTimeRemaining < 120) {
+      timerValueEl.className = "timer-value warning";
+    } else {
+      timerValueEl.className = "timer-value";
+    }
+    timerValueEl.textContent = display;
+  }
+  
+  // Auto-scroll (Teleprompter mode)
+  let autoScrollActive = false;
+  let autoScrollTimer = null;
+  function toggleAutoScroll() {
+    autoScrollActive = !autoScrollActive;
+    const btn = document.getElementById('btn-autoscroll');
+    if (autoScrollActive) {
+      btn.textContent = "⏸ Pause Scroll";
+      btn.style.backgroundColor = "var(--red)";
+      btn.style.color = "white";
+      runAutoScroll();
+    } else {
+      btn.textContent = "▶ Auto-Scroll";
+      btn.style.backgroundColor = "";
+      btn.style.color = "";
+      if (autoScrollTimer) cancelAnimationFrame(autoScrollTimer);
+    }
+  }
+  
+  function runAutoScroll() {
+    if (!autoScrollActive) return;
+    const speed = parseInt(document.getElementById('scrollSpeedSlider').value);
+    mainContent.scrollBy(0, speed / 4);
+    autoScrollTimer = requestAnimationFrame(runAutoScroll);
+  }
+  
+  // Keyboard and Presenter Clicker
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    switch (e.key) {
+      case ' ':
+        e.preventDefault();
+        nextSegment();
+        break;
+      case 'ArrowRight':
+      case 'PageDown':
+      case 'Enter':
+        e.preventDefault();
+        nextSegment();
+        break;
+      case 'ArrowLeft':
+      case 'PageUp':
+      case 'Backspace':
+        e.preventDefault();
+        previousSegment();
+        break;
+    }
+  });
+  
+  // Touch swipe support for mobile
+  let touchStartX = 0;
+  let touchEndX = 0;
+  mainContent.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+  mainContent.addEventListener('touchend', (e) => {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+  }, { passive: true });
+  
+  function handleSwipe() {
+    const swipeThreshold = 60;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > swipeThreshold) {
+      if (diff > 0) {
+        nextSegment();
+      } else {
+        previousSegment();
+      }
+    }
+  }
+  
+  // Hide swipe hint after first interaction
+  function hideSwipeHint() {
+    const hint = document.getElementById('swipe-hint');
+    if (hint) hint.classList.add('hidden');
+  }
+  document.addEventListener('click', hideSwipeHint, { once: true });
+  document.addEventListener('touchstart', hideSwipeHint, { once: true });
+  
+  // Scroll progress bar
+  mainContent.addEventListener('scroll', () => {
+    const scrollableHeight = mainContent.scrollHeight - mainContent.clientHeight;
+    const scrolledAmount = mainContent.scrollTop;
+    const progressPercentage = (scrolledAmount / scrollableHeight) * 100;
+    document.getElementById('progress-bar').style.width = `${progressPercentage}%`;
+  });
+  
+  // Window resize sidebar reset
+  window.addEventListener('resize', () => {
+    const sidebar = document.getElementById('sidebar');
+    if (window.innerWidth > 1024) {
+      sidebar.style.display = 'flex';
+    } else {
+      sidebar.style.display = 'none';
+      document.getElementById('sidebar-backdrop').style.display = 'none';
+    }
+  });
+  
+  // Save state to localStorage for persistence
+  function saveState() {
+    try {
+      localStorage.setItem('plc-mc-currentSegment', currentSegment);
+    } catch(e) {}
+  }
+  
+  // On segment change, save state
+  const origNext = nextSegment;
+  const origPrev = previousSegment;
+  const origSelect = selectSegment;
+  
+  // Wrap with save
+  nextSegment = function() { origNext(); saveState(); };
+  previousSegment = function() { origPrev(); saveState(); };
+  selectSegment = function(idx) { origSelect(idx); saveState(); };
+  
+  // Online/offline detection
+  window.addEventListener('offline', () => {
+    document.getElementById('offline-banner').classList.add('visible');
+  });
+  window.addEventListener('online', () => {
+    document.getElementById('offline-banner').classList.remove('visible');
+  });
+  
+  // Initialization
+  window.onload = () => {
+    initializeSidebar();
+    startClocks();
+    changeFontSize(22);
+    // Restore saved segment if any
+    try {
+      const saved = localStorage.getItem('plc-mc-currentSegment');
+      if (saved !== null) {
+        currentSegment = parseInt(saved);
+        if (isNaN(currentSegment) || currentSegment < 0 || currentSegment >= segments.length) {
+          currentSegment = 0;
+        }
+      }
+    } catch(e) {}
+    updateActiveSegment();
+  };
+</script>
+<!-- Swipe hint for mobile users -->
+<div class="swipe-hint" id="swipe-hint">👆 Swipe left/right to navigate segments</div>
+</body>
+</html>
